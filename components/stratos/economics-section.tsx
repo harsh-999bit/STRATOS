@@ -1,4 +1,5 @@
 import { ArrowRight, Coins, Cpu, Target } from 'lucide-react'
+import Link from 'next/link'
 import { SectionHeading } from './section-heading'
 
 const CHAIN = [
@@ -88,13 +89,13 @@ export function EconomicsSection() {
             <p className="font-heading text-xl font-semibold text-balance text-foreground md:text-2xl">
               See where your infrastructure spend really goes.
             </p>
-            <a
-              href="#"
+            <Link
+              href="/app"
               className="group flex shrink-0 items-center gap-2 rounded-lg bg-gradient-to-b from-[#1aa0ff] to-primary px-6 py-3.5 text-base font-medium text-primary-foreground shadow-[0_0_32px_-6px_rgb(0_140_255/0.8),inset_0_1px_0_rgb(234_244_255/0.35)] ring-1 ring-accent/40 transition hover:shadow-[0_0_40px_-4px_rgb(0_213_255/0.75)]"
             >
               Get Started
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </div>
       </div>

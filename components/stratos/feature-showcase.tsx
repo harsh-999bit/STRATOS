@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import Link from 'next/link'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { CostVisual, ElasticityVisual, InfrastructureVisual, WorkloadVisual } from './feature-visuals'
@@ -10,6 +11,7 @@ gsap.registerPlugin(ScrollTrigger)
 const FEATURES = [
   {
     id: 'workload',
+    href: '/app/workload',
     label: 'Workload Intelligence',
     title: 'Understand Your Workload.',
     description:
@@ -18,6 +20,7 @@ const FEATURES = [
   },
   {
     id: 'infrastructure',
+    href: '/app/recommendations',
     label: 'Infrastructure Recommendations',
     title: 'Find Your Ideal Infrastructure.',
     description: 'Discover the right cloud service model and deployment architecture based on your workload.',
@@ -25,6 +28,7 @@ const FEATURES = [
   },
   {
     id: 'cost',
+    href: '/app/costs',
     label: 'Cost Intelligence',
     title: 'See Beyond the Price.',
     description:
@@ -33,6 +37,7 @@ const FEATURES = [
   },
   {
     id: 'elasticity',
+    href: '/app/simulator',
     label: 'Elasticity Intelligence',
     title: 'Predict. Scale. Optimize.',
     description:
@@ -227,7 +232,8 @@ export function FeatureShowcase() {
             aria-labelledby={`feature-${feature.id}`}
             className="flex min-h-svh items-center px-5 pt-24 pb-10 sm:px-6 sm:pt-28 sm:pb-16 motion-safe:absolute motion-safe:inset-0 md:pb-20"
           >
-            <div className="mx-auto grid w-full max-w-6xl items-center gap-6 sm:gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
+            <Link href={feature.href} aria-label={`Open ${feature.label}`}
+              className="mx-auto grid w-full max-w-6xl items-center gap-6 sm:gap-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
               <div data-col className="flex flex-col gap-3 sm:gap-4 md:gap-6">
                 <p data-part className="motion-safe:invisible text-xs font-semibold uppercase tracking-[0.2em] text-accent">
                   {`0${i + 1} — ${feature.label}`}
@@ -251,7 +257,7 @@ export function FeatureShowcase() {
                   <Visual />
                 </div>
               </div>
-            </div>
+            </Link>
           </article>
         )
       })}

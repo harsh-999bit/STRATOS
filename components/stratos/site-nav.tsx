@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { Menu, X } from 'lucide-react'
 import { StratosLogo } from './stratos-logo'
 import { NAV_LINKS } from './nav-links'
@@ -32,9 +33,9 @@ export function SiteNav() {
           </ul>
 
           <div className="hidden items-center gap-6 md:flex">
-            <a href="#" className="text-sm text-foreground/80 transition-colors hover:text-foreground">
-              Sign In
-            </a>
+            <Link href="/app" className="text-sm text-foreground/80 transition-colors hover:text-foreground">
+              Workspace
+            </Link>
             <GetStartedButton />
           </div>
 
@@ -69,9 +70,9 @@ export function SiteNav() {
               ))}
             </ul>
             <div className="flex items-center justify-between gap-4 border-t border-border py-4 mt-2">
-              <a href="#" className="px-2 text-base text-foreground/85">
-                Sign In
-              </a>
+              <Link href="/app" onClick={() => setOpen(false)} className="px-2 text-base text-foreground/85">
+                Workspace
+              </Link>
               <GetStartedButton />
             </div>
           </div>
@@ -83,11 +84,11 @@ export function SiteNav() {
 
 function GetStartedButton() {
   return (
-    <a
-      href="#economics"
+    <Link
+      href="/app"
       className="rounded-lg bg-gradient-to-b from-[#1aa0ff] to-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-[0_0_24px_-4px_rgb(0_140_255/0.7),inset_0_1px_0_rgb(234_244_255/0.35)] ring-1 ring-accent/40 transition hover:shadow-[0_0_32px_-2px_rgb(0_213_255/0.7),inset_0_1px_0_rgb(234_244_255/0.35)]"
     >
       Get Started
-    </a>
+    </Link>
   )
 }
