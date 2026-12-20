@@ -7,6 +7,10 @@ import { PageHeader, primaryButton, secondaryButton } from '@/components/app/pag
 import { TrafficProfile } from './traffic-profile'
 import { WorkloadForm } from './workload-form'
 import { WorkloadLibrary } from './workload-library'
+import { ConnectedWorkloadReview } from './connected-workload-review'
+import { clearStagedDraft, readStagedDraft } from '@/lib/connections/draft-handoff'
+import type { ConnectedWorkloadDraft } from '@/lib/connections/workload-draft'
+import type { SavedWorkload } from '@/lib/workload/types'
 import {
   WORKLOAD_FIELD_ORDER,
   WorkloadPersistenceError,
@@ -42,6 +46,14 @@ export function WorkloadBuilder({ description }: { description: string }) {
   const [notice, setNotice] = useState<Notice>(null)
   const [pending, setPending] = useState<PendingAction>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const [connectedDraft, setConnectedDraft] = useState<ConnectedWorkloadDraft | null>(null)
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('connected') !== '1') return
+    const staged = readStagedDraft()
+    if (staged.ok) setConnectedDraft(staged.draft)
+    else setNotice({ tone: 'error', text: staged.errors.join(' ') })
+  }, [])
 
   const refreshLibrary = useCallback(async () => {
     const repository = getWorkloadRepository()
@@ -151,6 +163,19 @@ export function WorkloadBuilder({ description }: { description: string }) {
     setEditorKey(key)
     setErrors({})
     setPending(null)
+  }
+
+  function closeConnectedReview() {
+    try { clearStagedDraft() } catch { /* The review can still close if storage is unavailable. */ }
+    window.history.replaceState(null, '', '/app/workload')
+    setConnectedDraft(null)
+  }
+
+  function connectedSaved(saved: SavedWorkload) {
+    closeConnectedReview()
+    applyDraft(toFormValues(saved), saved.id, `${saved.id}:${saved.updatedAt}`)
+    setNotice({ tone: 'success', text: `Saved “${saved.name}” as a new workload. Activate it in the workload library when ready.` })
+    void refreshLibrary().catch(() => setNotice({ tone: 'error', text: 'The workload was saved, but the library could not be refreshed.' }))
   }
 
   function loadWorkload(id: string) {
@@ -317,6 +342,8 @@ export function WorkloadBuilder({ description }: { description: string }) {
 
       {!ready ? (
         <p className="text-sm text-muted-foreground">Loading saved workloads…</p>
+      ) : connectedDraft ? (
+        <ConnectedWorkloadReview draft={connectedDraft} onSaved={connectedSaved} onCancel={closeConnectedReview} />
       ) : (
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <form id="workload-form" className="flex flex-col gap-6" onSubmit={(event) => void save(event)} noValidate>

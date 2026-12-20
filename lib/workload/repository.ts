@@ -22,7 +22,7 @@ export interface WorkloadRepository {
   list(): Promise<SavedWorkload[]>
   get(id: string): Promise<SavedWorkload | null>
   getActive(): Promise<SavedWorkload | null>
-  save(input: WorkloadFormValues, existingId?: string): Promise<SavedWorkload>
+  save(input: WorkloadFormValues, existingId?: string, options?: { activate?: boolean }): Promise<SavedWorkload>
   delete(id: string): Promise<void>
   setActive(id: string): Promise<SavedWorkload>
 }
@@ -59,7 +59,7 @@ const localWorkloadRepository: WorkloadRepository = {
     return store.workloads.find((workload) => workload.id === store.activeId) ?? null
   },
 
-  async save(input, existingId) {
+  async save(input, existingId, options) {
     const result = validateWorkload(input)
     if (!result.ok) throw new WorkloadValidationError(result.errors)
 
@@ -80,7 +80,7 @@ const localWorkloadRepository: WorkloadRepository = {
         updatedAt: now,
       }
       store.workloads[index] = updated
-      store.activeId = updated.id
+      if (options?.activate !== false) store.activeId = updated.id
       writeStore(store)
       return updated
     }
@@ -92,7 +92,7 @@ const localWorkloadRepository: WorkloadRepository = {
       updatedAt: now,
     }
     store.workloads.unshift(created)
-    store.activeId = created.id
+    if (options?.activate !== false) store.activeId = created.id
     writeStore(store)
     return created
   },

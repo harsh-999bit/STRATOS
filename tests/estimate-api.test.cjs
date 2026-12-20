@@ -82,10 +82,28 @@ test('malformed and oversized JSON are rejected', async () => {
   assert.equal((await oversized.json()).error.code, 'REQUEST_TOO_LARGE')
 })
 
-test('both health routes return a minimal status', async () => {
-  for (const handler of [health, apiHealth]) {
-    const response = handler()
-    assert.equal(response.status, 200)
-    assert.deepEqual(await response.json(), { status: 'ok' })
+test('both health routes return the CloudWise deployment metadata', async () => {
+  const keys = ['VERCEL_GIT_COMMIT_SHA', 'GIT_COMMIT_SHA']
+  const original = keys.map((key) => process.env[key])
+  const vercelSha = 'a'.repeat(40)
+  const configuredSha = 'b'.repeat(40)
+  try {
+    process.env.VERCEL_GIT_COMMIT_SHA = vercelSha
+    process.env.GIT_COMMIT_SHA = configuredSha
+    for (const handler of [health, apiHealth]) {
+      const response = handler()
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), { roll_no: '2500320100520', problem: 2, commit: vercelSha })
+    }
+    delete process.env.VERCEL_GIT_COMMIT_SHA
+    assert.equal((await health().json()).commit, configuredSha)
+    process.env.VERCEL_GIT_COMMIT_SHA = 'not-a-sha'
+    delete process.env.GIT_COMMIT_SHA
+    assert.deepEqual(await apiHealth().json(), { roll_no: '2500320100520', problem: 2, commit: null })
+  } finally {
+    keys.forEach((key, index) => {
+      if (original[index] === undefined) delete process.env[key]
+      else process.env[key] = original[index]
+    })
   }
 })

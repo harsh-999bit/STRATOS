@@ -86,6 +86,7 @@ export const MODULES: AppModule[] = [
 export const NAV_ITEMS = [
   { href: '/app', label: 'Overview' },
   ...MODULES.filter((m) => m.id !== 'architecture').map((m) => ({ href: m.href, label: m.navLabel })),
+  { href: '/app/connections', label: 'Connections' },
 ]
 
 export function getModule(id: string) {

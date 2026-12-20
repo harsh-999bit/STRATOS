@@ -38,4 +38,4 @@ Resource assumptions accept `unknown`, `rate-card`, or `not-separately-billed`. 
 
 Errors contain an `error` object with `code`, `message`, and optional `details`. Invalid JSON returns 400, an oversized body returns 413, and invalid workload or pricing inputs return 422.
 
-GET `/health` or `/api/health` for `{"status":"ok"}`. These endpoints report application liveness.
+GET `/health` or `/api/health` for the CloudWise roll number, problem number and deployed commit SHA. Vercel supplies `VERCEL_GIT_COMMIT_SHA` at runtime. Other deployments can set `GIT_COMMIT_SHA` to the deployed full Git SHA. When no valid SHA is available, `commit` is null.
