@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { PageHeader, Panel, primaryButton, secondaryButton } from '@/components/app/page-header'
+import { ScenarioSaveForm } from '@/components/app/scenarios/scenario-save-form'
 import { formatInr } from '@/lib/costs'
 import { useActiveWorkload } from '@/lib/workload/use-active-workload'
 import {
@@ -47,6 +48,7 @@ export function SimulatorWorkspace() {
     </Panel> : null}
     {outcome?.status === 'invalid' ? <Panel className="p-5"><p role="alert" className="text-destructive">{outcome.errors.join(' ')}</p></Panel> : null}
     {workload && outcome?.status === 'ready' ? <SimulationView result={outcome.result} name={workload.name} /> : null}
+    {workload && outcome?.status === 'ready' ? <ScenarioSaveForm key={`${workload.id}-${profile}`} workload={workload} initialProfile={profile} /> : null}
   </div>
 }
 

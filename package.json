@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "scenarios:migrate": "node scripts/migrate-scenarios.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.5.0",
     "@gsap/react": "^2.1.2",
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "1.6.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",

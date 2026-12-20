@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { PageHeader, Panel, primaryButton, secondaryButton } from '@/components/app/page-header'
+import { ScenarioSaveForm } from '@/components/app/scenarios/scenario-save-form'
 import { useActiveWorkload } from '@/lib/workload/use-active-workload'
 import type { SavedWorkload } from '@/lib/workload'
 import {
@@ -91,6 +92,9 @@ function CostContent({ ready, workload, error }: { ready: boolean; workload: Sav
                   <CostOptionPanel key={option.id} option={option} lowest={lowest ?? null} />
                 ))}
               </section>
+              {input && !estimate.subscriberError ? <ScenarioSaveForm key={workload.id} workload={workload} costSettings={{
+                saasBillableUsers: input.saasBillableUsers, resourceAssumptions: input.resourceAssumptions,
+              }} /> : null}
             </>
           ) : null}
         </>
