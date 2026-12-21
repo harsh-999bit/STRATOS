@@ -52,7 +52,7 @@ export function AppNav() {
         <div className="ml-auto hidden items-center gap-3 xl:flex">
           <span className="flex items-center gap-2 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground">
             <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-            Demo workspace
+            Workspace
           </span>
         </div>
 
@@ -70,6 +70,7 @@ export function AppNav() {
 
       <div
         id="app-mobile-menu"
+        inert={!open}
         className={cn('grid border-border transition-[grid-template-rows] duration-300 xl:hidden', open ? 'grid-rows-[1fr] border-t' : 'grid-rows-[0fr]')}
       >
         <div className="overflow-hidden">
@@ -94,7 +95,7 @@ export function AppNav() {
               )
             })}
             <li className="mt-2 flex items-center justify-between border-t border-border px-3 pt-4 pb-1">
-              <span className="text-xs text-muted-foreground">Demo workspace</span>
+              <span className="text-xs text-muted-foreground">Workspace</span>
             </li>
           </ul>
         </div>

@@ -50,9 +50,14 @@ export function WorkloadBuilder({ description }: { description: string }) {
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('connected') !== '1') return
-    const staged = readStagedDraft()
-    if (staged.ok) setConnectedDraft(staged.draft)
-    else setNotice({ tone: 'error', text: staged.errors.join(' ') })
+    let cancelled = false
+    queueMicrotask(() => {
+      if (cancelled) return
+      const staged = readStagedDraft()
+      if (staged.ok) setConnectedDraft(staged.draft)
+      else setNotice({ tone: 'error', text: staged.errors.join(' ') })
+    })
+    return () => { cancelled = true }
   }, [])
 
   const refreshLibrary = useCallback(async () => {

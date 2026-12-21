@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { ModuleWorkspace } from '@/components/app/module-workspace'
+import { ArchitectureWorkspace } from '@/components/app/architecture/architecture-workspace'
 
 export const metadata: Metadata = { title: 'Architecture Visualizer' }
 
 export default function ArchitecturePage() {
-  return <ModuleWorkspace moduleId="architecture" />
+  return <ArchitectureWorkspace />
 }

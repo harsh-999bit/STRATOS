@@ -8,9 +8,9 @@ connection API routes in this phase.
 ## Database setup
 
 Set `DATABASE_URL` to the Neon PostgreSQL connection string in the server
-environment or local `.env.local`. Run `pnpm connections:migrate` to apply
-`db/migrations/002_connected_applications.sql`. The migration is transactional
-and repeatable. It can also be applied using a PostgreSQL migration tool.
+environment or local `.env.local`. Run `corepack pnpm db:migrate` to apply
+all migrations including `db/migrations/002_connected_applications.sql`. Each
+migration is transactional and repeatable. SQL can also be applied using a PostgreSQL migration tool.
 The migration requires the `btree_gist` extension. It validates existing
 windows when adding constraints and fails atomically if they overlap or have
 inconsistent duration counts. Resolve such data before retrying.

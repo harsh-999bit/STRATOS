@@ -53,6 +53,7 @@ export function SiteNav() {
 
         <div
           id="mobile-menu"
+          inert={!open}
           className={cn('grid transition-[grid-template-rows] duration-300 md:hidden', open ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]')}
         >
           <div className="overflow-hidden">

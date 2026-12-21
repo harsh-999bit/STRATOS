@@ -45,8 +45,8 @@ export const MODULES: AppModule[] = [
     description: 'Compare infrastructure costs, understand resource utilization and discover opportunities to reduce spending.',
     stage: 'Optimize',
     icon: Scale,
-    inputs: ['Recommended configuration', 'Region and pricing model', 'Expected utilization levels'],
-    outputs: ['Like-for-like provider comparison', 'Cost breakdown by resource', 'Savings opportunities'],
+    inputs: ['Active workload', 'CloudWise rate card', 'Subscription and resource assumptions'],
+    outputs: ['Monthly infrastructure comparison', 'Cost breakdown by resource', 'Budget comparison'],
   },
   {
     id: 'simulator',
@@ -56,7 +56,7 @@ export const MODULES: AppModule[] = [
     description: 'Simulate 24-hour traffic patterns, observe scaling decisions and understand infrastructure efficiency.',
     stage: 'Predict',
     icon: TrendingUp,
-    inputs: ['Traffic curve over 24 hours', 'Instance capacity and scaling thresholds', 'Cooldown and minimum instance settings'],
+    inputs: ['Traffic curve over 24 hours', 'VM profile', 'Fixed 70% utilization target'],
     outputs: ['Instance count timeline', 'Capacity versus demand chart', 'Efficiency and over-provisioning metrics'],
   },
   {
@@ -79,13 +79,13 @@ export const MODULES: AppModule[] = [
     stage: 'Recommend',
     icon: Network,
     inputs: ['Recommended service model', 'Deployment model and regions', 'Core application components'],
-    outputs: ['Layered architecture diagram', 'Component and dependency map', 'Exportable overview'],
+    outputs: ['Layered architecture diagram', 'Model compatibility guidance', 'Downloadable SVG'],
   },
 ]
 
 export const NAV_ITEMS = [
   { href: '/app', label: 'Overview' },
-  ...MODULES.filter((m) => m.id !== 'architecture').map((m) => ({ href: m.href, label: m.navLabel })),
+  ...MODULES.map((m) => ({ href: m.href, label: m.navLabel })),
   { href: '/app/connections', label: 'Connections' },
 ]
 

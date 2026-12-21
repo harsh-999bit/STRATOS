@@ -118,6 +118,7 @@ export function TrafficProfile({
         </div>
         <svg
           viewBox="0 0 240 100"
+          preserveAspectRatio="none"
           role="img"
           aria-label={`24-hour traffic chart. Peak ${formatRps(stats.peak)} requests per second. Average ${formatRps(stats.average)} requests per second.`}
           className="h-44 w-full touch-none rounded-xl border border-border bg-[#020811]/45"

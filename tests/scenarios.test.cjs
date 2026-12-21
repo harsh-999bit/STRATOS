@@ -18,18 +18,23 @@ const query = async (sql, params = []) => {
     rows.set(id, row)
     return [row]
   }
-  if (sql.includes('ORDER BY')) return [...rows.values()].reverse()
+  if (sql.includes('ORDER BY')) return [...rows.values()]
+    .filter((row) => !sql.includes('owner_id IS NULL') || !row.owner_id || row.is_public).reverse()
   if (sql.startsWith('DELETE')) {
     const row = rows.get(params[0])
+    if (sql.includes('owner_id IS NULL') && row?.owner_id) return []
     rows.delete(params[0])
     return row ? [row] : []
   }
   const row = rows.get(params[0])
-  return row ? [row] : []
+  return row && (!sql.includes('owner_id IS NULL') || !row.owner_id || row.is_public) ? [row] : []
 }
 Module._load = function (request, parent, ...rest) {
   if (request === 'server-only') return {}
-  if (request === '@neondatabase/serverless') return { neon: () => ({ query }) }
+  if (request === '@neondatabase/serverless') return { neon: (url) => {
+    if (url === 'invalid') throw new Error('Invalid connection string')
+    return { query }
+  } }
   return load.call(this, request, parent, ...rest)
 }
 Module._resolveFilename = function (request, parent, ...rest) {
@@ -103,11 +108,29 @@ test('database failures and missing configuration return a safe unavailable erro
   delete process.env.DATABASE_URL
   try { await assert.rejects(repo.listScenarios(), (e) => e.status === 503) }
   finally { process.env.DATABASE_URL = 'postgresql://example.invalid/test' }
+  process.env.DATABASE_URL = 'invalid'
+  try { await assert.rejects(repo.listScenarios(), (e) => e.status === 503 && !e.message.includes('Invalid connection string')) }
+  finally { process.env.DATABASE_URL = 'postgresql://example.invalid/test' }
+})
+
+test('owned scenarios remain private unless explicitly shared and cannot be deleted anonymously', async () => {
+  const saved = await repo.saveScenario(input())
+  const row = rows.get(saved.id)
+  row.owner_id = 'existing-owner'
+  try {
+    assert.equal((await repo.listScenarios()).some((item) => item.id === saved.id), false)
+    await assert.rejects(repo.getScenario(saved.id), (e) => e.status === 404)
+    await assert.rejects(repo.deleteScenario(saved.id), (e) => e.status === 404)
+    row.is_public = true
+    assert.equal((await repo.getScenario(saved.id)).id, saved.id)
+    await assert.rejects(repo.deleteScenario(saved.id), (e) => e.status === 404)
+  } finally { rows.delete(saved.id) }
 })
 
 test('HTTP routes return appropriate statuses for invalid and saved scenarios', async () => {
   const request = (body) => new Request('http://localhost/api/scenarios', { method: 'POST', body })
   assert.equal((await collectionRoute.POST(request('{'))).status, 400)
+  assert.equal((await collectionRoute.POST(request('é'.repeat(50_001)))).status, 413)
   assert.equal((await collectionRoute.POST(request('{}'))).status, 400)
   const response = await collectionRoute.POST(request(JSON.stringify(input())))
   assert.equal(response.status, 201)

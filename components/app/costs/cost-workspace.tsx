@@ -85,6 +85,7 @@ function CostContent({ ready, workload, error }: { ready: boolean; workload: Sav
                   <p className="text-sm"><span className="text-accent">Highest priced</span> · {comparison.mostExpensive.map((option) => option.name).join(', ')} · {formatInr(comparison.mostExpensive[0].total!)}</p>
                   <p className="text-sm text-muted-foreground">Monthly difference {formatInr(comparison.spread!)}. {comparison.completeCount} of 5 options have complete totals.</p>
                 </> : <p className="text-sm text-muted-foreground">Complete the pricing assumptions to compare totals.</p>}
+                <CostComparisonChart options={estimate.options} />
               </Panel>
               <section className="flex flex-col gap-4" aria-label="Infrastructure cost options">
                 <h2 className="font-heading text-xl font-semibold">Infrastructure options</h2>
@@ -101,6 +102,21 @@ function CostContent({ ready, workload, error }: { ready: boolean; workload: Sav
       ) : null}
     </div>
   )
+}
+
+function CostComparisonChart({ options }: { options: CostOption[] }) {
+  const maximum = Math.max(0, ...options.map((option) => option.total ?? 0))
+  return <figure className="mt-3 flex flex-col gap-3">
+    <figcaption className="text-xs text-muted-foreground">Complete monthly totals in INR</figcaption>
+    {options.map((option) => <div key={option.id} className="grid gap-1 sm:grid-cols-[9rem_1fr_9rem] sm:items-center">
+      <span className="text-sm">{option.name}</span>
+      <div className="h-3 overflow-hidden rounded-full bg-surface/70" aria-hidden="true">
+        <div className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+          style={{ width: `${maximum && option.total !== null ? option.total / maximum * 100 : 0}%` }} />
+      </div>
+      <span className="font-mono text-xs text-muted-foreground sm:text-right">{option.total === null ? 'Incomplete' : formatInr(option.total)}</span>
+    </div>)}
+  </figure>
 }
 
 function PricingFields({ title, value, onChange }: {

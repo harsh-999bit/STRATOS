@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
   summary jsonb NOT NULL,
   snapshot jsonb NOT NULL
 );
+-- statement-breakpoint
 
 CREATE INDEX IF NOT EXISTS scenarios_created_at_idx
   ON scenarios (created_at DESC, id DESC);

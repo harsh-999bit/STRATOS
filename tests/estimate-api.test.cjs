@@ -18,6 +18,7 @@ const { GET: health } = require('../app/health/route.ts')
 const { GET: apiHealth } = require('../app/api/health/route.ts')
 const { createDefaultWorkload, validateWorkload } = require('../lib/workload/index.ts')
 const { costInputFromWorkload, estimateCosts } = require('../lib/costs/index.ts')
+const { assessWorkload } = require('../lib/recommendations/index.ts')
 const workload = () => ({
   ...createDefaultWorkload(), name: 'Campus API', description: 'A campus application workload.',
 })
@@ -31,6 +32,23 @@ const costSettings = () => ({
 const post = (body) => POST(new Request('http://localhost/api/estimate', {
   method: 'POST', headers: { 'content-type': 'application/json' }, body,
 }))
+
+test('rate card totals reconcile for all five options', () => {
+  const result = estimateCosts(costInputFromWorkload(workload(), costSettings()))
+  assert.equal(result.status, 'ready')
+  assert.deepEqual(result.options.map((option) => option.total), [5780, 4628, 7220, 19150, 12166.67])
+})
+
+test('recommendations are deterministic and respect required host control', () => {
+  const input = { ...workload(), osControl: 'required', campusDataResidency: true }
+  const result = assessWorkload(input)
+  assert.equal(result.status, 'ready')
+  assert.deepEqual(assessWorkload(input), result)
+  assert.equal(result.serviceModels.find((item) => item.id === 'paas').compatibilityStatus, 'incompatible')
+  assert.equal(result.serviceModels.find((item) => item.id === 'saas').compatibilityStatus, 'incompatible')
+  assert.deepEqual(result.bestServiceModels.map((item) => item.id), ['iaas'])
+  assert.equal(result.deploymentModels.every((item) => item.compatibilityStatus === 'conditional'), true)
+})
 
 test('complete workload returns all five options and matches Cost Intelligence', async () => {
   const w = workload()

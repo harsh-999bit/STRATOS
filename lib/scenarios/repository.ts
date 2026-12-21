@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { neon } from '@neondatabase/serverless'
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless'
 import { createScenarioSnapshot } from './snapshot'
 import type { Scenario, ScenarioSnapshot, ScenarioSummary } from './types'
 
@@ -20,7 +20,9 @@ type Query = (query: string, params?: string[]) => Promise<Record<string, unknow
 function database(): Query {
   const url = process.env.DATABASE_URL
   if (!url) throw new ScenarioError(503, 'Scenario storage is not configured.')
-  const sql = neon(url)
+  let sql: NeonQueryFunction<false, false>
+  try { sql = neon(url) }
+  catch { throw new ScenarioError(503, 'Scenario storage is not configured correctly.') }
   return async (query, params = []) => {
     try {
       return await sql.query(query, params)
@@ -62,20 +64,20 @@ export async function saveScenario(input: unknown): Promise<Scenario> {
 }
 
 export async function listScenarios(): Promise<ScenarioSummary[]> {
-  const rows = await database()('SELECT id, name, created_at, summary FROM scenarios ORDER BY created_at DESC, id DESC')
+  const rows = await database()('SELECT id, name, created_at, summary FROM scenarios WHERE owner_id IS NULL OR is_public = true ORDER BY created_at DESC, id DESC')
   return rows.map(summary)
 }
 
 export async function getScenario(id: string): Promise<Scenario> {
   checkId(id)
-  const rows = await database()('SELECT id, name, created_at, summary, snapshot FROM scenarios WHERE id = $1::uuid', [id])
+  const rows = await database()('SELECT id, name, created_at, summary, snapshot FROM scenarios WHERE id = $1::uuid AND (owner_id IS NULL OR is_public = true)', [id])
   if (!rows.length) throw new ScenarioError(404, 'Scenario not found.')
   return scenario(rows[0])
 }
 
 export async function deleteScenario(id: string): Promise<void> {
   checkId(id)
-  const rows = await database()('DELETE FROM scenarios WHERE id = $1::uuid RETURNING id', [id])
+  const rows = await database()('DELETE FROM scenarios WHERE id = $1::uuid AND owner_id IS NULL RETURNING id', [id])
   if (!rows.length) throw new ScenarioError(404, 'Scenario not found.')
 }
 

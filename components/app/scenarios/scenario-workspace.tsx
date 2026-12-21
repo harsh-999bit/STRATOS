@@ -20,18 +20,20 @@ export function ScenarioWorkspace() {
   const [deleting, setDeleting] = useState<string | null>(null)
   const [shareUrl, setShareUrl] = useState('')
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  const load = useCallback(async (signal?: AbortSignal) => {
     try {
-      const response = await fetch('/api/scenarios', { cache: 'no-store' })
+      const response = await fetch('/api/scenarios', { cache: 'no-store', signal })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error ?? 'Could not load scenarios.')
-      setItems(data as ScenarioSummary[])
-    } catch (caught) { setError(caught instanceof Error ? caught.message : 'Could not load scenarios.') }
-    finally { setLoading(false) }
+      if (!signal?.aborted) setItems(data as ScenarioSummary[])
+    } catch (caught) { if (!signal?.aborted) setError(caught instanceof Error ? caught.message : 'Could not load scenarios.') }
+    finally { if (!signal?.aborted) setLoading(false) }
   }, [])
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    const controller = new AbortController()
+    queueMicrotask(() => { if (!controller.signal.aborted) void load(controller.signal) })
+    return () => controller.abort()
+  }, [load])
 
   function toggle(id: string) {
     setComparison(null)
@@ -70,6 +72,8 @@ export function ScenarioWorkspace() {
   function onSaved(scenario: Scenario) {
     setNotice('Scenario saved.')
     setItems((old) => [scenario, ...old.filter((item) => item.id !== scenario.id)])
+    setLoading(true)
+    setError('')
     void load()
   }
 
@@ -95,7 +99,7 @@ export function ScenarioWorkspace() {
       </div>
       <p className="text-sm text-muted-foreground">Select exactly two scenarios to compare. {selected.length}/2 selected.</p>
       {error ? <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-destructive">{error}
-        <button className="underline" onClick={() => void load()}>Retry loading</button></div> : null}
+        <button className="underline" onClick={() => { setLoading(true); setError(''); void load() }}>Retry loading</button></div> : null}
       {notice ? <p role="status" className="text-sm text-accent">{notice}</p> : null}
       {shareUrl ? <label className="flex flex-col gap-1 text-sm">Share URL
         <input readOnly value={shareUrl} onFocus={(event) => event.target.select()}

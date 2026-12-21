@@ -12,7 +12,7 @@ export default function OverviewPage() {
     <div className="flex flex-col gap-12">
       <PageHeader
         eyebrow={
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Demo workspace</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">Workspace</p>
         }
         title="Infrastructure Intelligence"
         description="Understand your workloads. Make smarter infrastructure decisions."
@@ -34,8 +34,7 @@ export default function OverviewPage() {
       <section aria-label="Workspace metrics" className="flex flex-col gap-3">
         <MetricCards />
         <p className="text-xs text-muted-foreground">
-          All figures on this page are demonstration data. No cloud accounts are connected and no infrastructure has
-          been provisioned.
+          Metrics use the active workload saved in this browser. No infrastructure is provisioned.
         </p>
       </section>
 

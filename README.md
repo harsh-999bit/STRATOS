@@ -43,10 +43,10 @@ The implemented rate card is centralized in [lib/costs/rate-card.ts](lib/costs/r
 ```mermaid
 flowchart TD
   UI["Next.js / React workspaces"] --> Local["Browser workload repository (localStorage)"]
-  Local --> Engines["Shared TypeScript recommendation, cost and simulation engines"]
+  UI --> Engines["Shared TypeScript recommendation, cost and simulation engines"]
   UI --> API["Next.js route handlers"]
   API --> Engines
-  API --> DB["Neon PostgreSQL scenario snapshots (JSONB)"]
+  API --> DB["Neon PostgreSQL scenarios and connection tables"]
   Share["Shared scenario page"] --> DB
   Health["Health routes"] --> Metadata["Deployment commit metadata"]
 ```
@@ -58,7 +58,7 @@ flowchart TD
 | Workload storage | Browser localStorage through [lib/workload/repository.ts](lib/workload/repository.ts); workloads are local to that browser |
 | Database | Neon PostgreSQL via the serverless driver; scenario summaries and snapshots are stored in JSONB using [migration 001](db/migrations/001_scenarios.sql) |
 | Connected metrics | [lib/connections/](lib/connections/) includes metric mapping, aggregation and review of local normalized JSON exports. Live ingestion is not enabled |
-| Deployment | [ACTION REQUIRED: Confirm hosting provider, deployment URL and deployed revision] |
+| Hosting | Local Next.js development or production server |
 
 The scenario snapshot flow reuses the engines in [lib/scenarios/snapshot.ts](lib/scenarios/snapshot.ts). The health routes read deployment metadata through [lib/health.ts](lib/health.ts).
 
@@ -87,11 +87,12 @@ This is an architecture assessment. No 800-user load test is claimed.
 
 ## Local setup
 
-Requirements are Node.js compatible with Next.js 16 and pnpm. The project specifies pnpm in [package.json](package.json).
+Use Node.js 22 or later and the pnpm version specified in [package.json](package.json).
 
 ```bash
-pnpm install
-pnpm dev
+corepack enable
+corepack pnpm install
+corepack pnpm dev
 ```
 
 Open `http://localhost:3000`. The application workspace is at `/app`.
@@ -106,7 +107,22 @@ Open `http://localhost:3000`. The application workspace is at `/app`.
 
 Keep connection strings in the server environment and out of Git. STRATOS currently has no account system. Restrict access to trusted users when deploying shared scenario storage.
 
-For a fresh scenario database, follow [docs/scenarios.md](docs/scenarios.md) for migration 001. The repository also includes a separate connection-schema migration described in [docs/connections.md](docs/connections.md). Apply only migrations appropriate to the configured database after reviewing the existing schema.
+### Fresh Neon database
+
+1. Create a Neon project and database. Copy the connection string from its Connect dialog.
+2. Set `DATABASE_URL` in the server environment or in an untracked `.env.local` file. Never put the connection string in client code or commit it.
+3. Run `corepack pnpm db:migrate` from the project root. The script reads `.env.local` and `.env` and applies the three SQL migrations in order. Each migration is transactional and can be rerun. The database role needs permission to create tables, indexes and the `btree_gist` extension.
+4. Start the app with `corepack pnpm dev`. Save a workload in Workload Builder, save two scenarios, compare them, open a share URL and delete a test scenario.
+
+The schema contains `scenarios` with JSONB summaries and snapshots, `connected_applications`, and `application_metric_windows` with a cascading foreign key to applications. Migration 003 adds ownership and sharing columns. The legacy migration commands also initialize the complete schema.
+
+To apply SQL manually, use a PostgreSQL client with the connection string supplied through its environment and run [001](db/migrations/001_scenarios.sql), [002](db/migrations/002_connected_applications.sql), then [003](db/migrations/003_user_ownership.sql) with error stopping enabled. Review and back up an existing database before applying migrations.
+
+Without `DATABASE_URL`, browser workload editing and calculations still work. Scenario storage reports an unavailable error. Workloads are stored in the current browser. Scenario snapshots live in PostgreSQL.
+
+STRATOS has no account system or external AI provider integration. Recommendations and explanations use deterministic rules. Connections can review normalized metric JSON locally. Registration and live ingestion remain unavailable until an access and collection design is implemented.
+
+Unowned scenarios are shared and editable by anyone with application access. Owned scenarios are readable only when explicitly public and cannot be deleted anonymously. Restrict access to trusted users when using shared storage.
 
 ### API reference
 
@@ -140,20 +156,23 @@ Scenario saves recompute results using the existing engines. `vmProfile` may be 
 ### Verification
 
 ```bash
-node --test tests/estimate-api.test.cjs tests/scenarios.test.cjs tests/simulator.test.cjs tests/connections.test.cjs
-pnpm exec tsc --noEmit
-pnpm exec next build --webpack
+corepack pnpm lint
+corepack pnpm exec tsc --noEmit
+node --test tests/*.test.cjs
+corepack pnpm build
+corepack pnpm exec next build --webpack
+corepack pnpm start
 ```
 
-The scenario tests use an isolated database adapter. Live Neon round-trip verification requires a configured database.
+The scenario and connection tests use isolated database adapters. The PostgreSQL migration test requires `STRATOS_TEST_POSTGRES_URL` pointing to a disposable database and the `psql` command. See [connections](docs/connections.md) for details. Live Neon round-trip verification requires a configured database.
 
 ## Submission links
 
 | Link | URL |
 | --- | --- |
-| Live demo | [ACTION REQUIRED: Add verified deployment URL] |
-| Health endpoint | [ACTION REQUIRED: Add deployed /health URL and verify its commit SHA] |
-| GitHub repository | [STRATOS repository](https://github.com/harsh-999bit/STRATOS) — configured Git origin |
+| Live demo | No current deployment |
+| Health endpoint | `http://localhost:3000/health` |
+| GitHub repository | No current repository |
 | Demo video | [ACTION REQUIRED: Add accessible demo video URL] |
 
 ## Individual work and AI disclosure

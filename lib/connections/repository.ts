@@ -1,6 +1,6 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
-import { neon } from '@neondatabase/serverless'
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless'
 import { isApplicationId, mapMetricWindow } from './metric-mapping'
 import type { ConnectedApplication, MetricWindow } from './types'
 
@@ -47,7 +47,7 @@ const columns = 'application_id, window_start, window_end, request_count, error_
 export function createConnectionsRepository(query: ConnectionsQuery) {
   async function getApplication(id: string): Promise<ConnectedApplication | null> {
     if (!isApplicationId(id)) throw new ConnectionsRepositoryError('invalid', 'Invalid application ID.')
-    const rows = await query('SELECT id, name, created_at, updated_at FROM connected_applications WHERE id = $1::uuid', [id])
+    const rows = await query('SELECT id, name, created_at, updated_at FROM connected_applications WHERE id = $1::uuid AND owner_id IS NULL', [id])
     return rows.length ? application(rows[0]) : null
   }
   return {
@@ -60,7 +60,7 @@ export function createConnectionsRepository(query: ConnectionsQuery) {
       return application(rows[0])
     },
     async listApplications(): Promise<ConnectedApplication[]> {
-      const rows = await query('SELECT id, name, created_at, updated_at FROM connected_applications ORDER BY created_at DESC, id DESC')
+      const rows = await query('SELECT id, name, created_at, updated_at FROM connected_applications WHERE owner_id IS NULL ORDER BY created_at DESC, id DESC')
       return rows.map(application)
     },
     async saveMetricWindow(input: unknown): Promise<{ window: MetricWindow; inserted: boolean }> {
@@ -97,7 +97,9 @@ export function createConnectionsRepository(query: ConnectionsQuery) {
 export function getConnectionsRepository() {
   const url = process.env.DATABASE_URL
   if (!url) throw new ConnectionsRepositoryError('unavailable', 'Connection storage is not configured.')
-  const sql = neon(url)
+  let sql: NeonQueryFunction<false, false>
+  try { sql = neon(url) }
+  catch { throw new ConnectionsRepositoryError('unavailable', 'Connection storage is not configured correctly.') }
   return createConnectionsRepository(async (query, params = []) => {
     try { return await sql.query(query, params) }
     catch { throw new ConnectionsRepositoryError('unavailable', 'Connection storage is unavailable.') }

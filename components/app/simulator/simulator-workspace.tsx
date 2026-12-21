@@ -114,12 +114,17 @@ function SimulationView({ result, name }: { result: SimulationResult; name: stri
 }
 
 function StrategySummary({ title, strategy }: { title: string; strategy: StrategyResult }) {
+  const averageUtilization = strategy.hours.reduce((sum, hour) => sum + hour.utilizationPercent, 0) / strategy.hours.length
+  const idleInstanceHours = strategy.hours.reduce((sum, hour) =>
+    sum + hour.activeInstances * Math.max(0, 1 - hour.utilizationPercent / 100), 0)
   return <Panel className="flex flex-col gap-3 p-5 md:p-6">
     <h3 className="font-heading text-lg font-semibold">{title}</h3>
     <p className="font-mono text-2xl text-accent">{formatInr(strategy.computeCost)}</p>
     <p className="text-xs text-muted-foreground">Simulated 24-hour compute expenditure</p>
     <dl className="grid grid-cols-2 gap-3 text-sm">
       <Metric label="Instance-hours" value={number(strategy.instanceHours)} />
+      <Metric label="Average utilization" value={`${number(averageUtilization)}%`} />
+      <Metric label="Idle capacity in instance-hours" value={number(idleInstanceHours)} />
       <Metric label="Over-provisioned instance-hours" value={number(strategy.overProvisionedInstanceHours)} />
       <Metric label="SLA breaches" value={number(strategy.breachCount)} />
       <Metric label="Breach hours" value={number(strategy.breachHours)} />
