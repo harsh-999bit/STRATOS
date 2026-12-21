@@ -10,7 +10,9 @@ const load = Module._load
 const originalUrl = process.env.DATABASE_URL
 const rows = new Map()
 let failDatabase = false
+let databaseFailure = null
 const query = async (sql, params = []) => {
+  if (databaseFailure) throw databaseFailure
   if (failDatabase) throw new Error('Simulated database failure')
   if (sql.startsWith('INSERT')) {
     const [id, name, summary, snapshot] = params
@@ -48,6 +50,7 @@ process.env.DATABASE_URL = 'postgresql://example.invalid/test'
 const { createDefaultWorkload } = require('../lib/workload/defaults.ts')
 const { createScenarioSnapshot } = require('../lib/scenarios/snapshot.ts')
 const repo = require('../lib/scenarios/repository.ts')
+const { describeDatabaseFailure } = require('../lib/scenarios/db-diagnostics.ts')
 const { scenarioRows } = require('../lib/scenarios/presentation.ts')
 const collectionRoute = require('../app/api/scenarios/route.ts')
 const itemRoute = require('../app/api/scenarios/[id]/route.ts')
@@ -111,6 +114,26 @@ test('database failures and missing configuration return a safe unavailable erro
   process.env.DATABASE_URL = 'invalid'
   try { await assert.rejects(repo.listScenarios(), (e) => e.status === 503 && !e.message.includes('Invalid connection string')) }
   finally { process.env.DATABASE_URL = 'postgresql://example.invalid/test' }
+})
+
+test('database diagnostics identify schema failures without logging driver messages', async () => {
+  const logs = []
+  const original = console.error
+  console.error = (...args) => logs.push(args)
+  databaseFailure = Object.assign(new Error('private connection details'), { code: '42703' })
+  try {
+    await assert.rejects(repo.listScenarios(), (error) => error.status === 503)
+    assert.equal(logs[0][1].category, 'missing_column')
+    assert.equal(logs[0][1].sqlState, '42703')
+    assert.equal(JSON.stringify(logs).includes('private connection details'), false)
+    assert.deepEqual(describeDatabaseFailure({ sourceError: { code: 'ENOTFOUND' } }), {
+      category: 'network_error', networkCode: 'ENOTFOUND',
+    })
+    assert.deepEqual(describeDatabaseFailure({ code: 'private connection details' }), { category: 'query_failed' })
+  } finally {
+    databaseFailure = null
+    console.error = original
+  }
 })
 
 test('owned scenarios remain private unless explicitly shared and cannot be deleted anonymously', async () => {

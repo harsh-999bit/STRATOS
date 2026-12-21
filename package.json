@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "test": "node --test tests/*.test.cjs",
     "db:migrate": "node scripts/migrate.mjs",
+    "db:check": "node --env-file-if-exists=.env.local scripts/check-scenarios.mjs",
     "scenarios:migrate": "node scripts/migrate-scenarios.mjs",
     "connections:migrate": "node scripts/migrate-connections.mjs"
   },

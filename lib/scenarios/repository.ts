@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { neon, type NeonQueryFunction } from '@neondatabase/serverless'
 import { createScenarioSnapshot } from './snapshot'
+import { describeDatabaseFailure, logScenarioDatabaseFailure } from './db-diagnostics'
 import type { Scenario, ScenarioSnapshot, ScenarioSummary } from './types'
 
 export class ScenarioError extends Error {
@@ -18,15 +19,30 @@ function checkId(id: string) {
 type Query = (query: string, params?: string[]) => Promise<Record<string, unknown>[]>
 
 function database(): Query {
-  const url = process.env.DATABASE_URL
-  if (!url) throw new ScenarioError(503, 'Scenario storage is not configured.')
+  const url = process.env.DATABASE_URL?.trim()
+  if (!url) {
+    logScenarioDatabaseFailure('configuration', 'missing_database_url')
+    throw new ScenarioError(503, 'Scenario storage is not configured.')
+  }
   let sql: NeonQueryFunction<false, false>
-  try { sql = neon(url) }
-  catch { throw new ScenarioError(503, 'Scenario storage is not configured correctly.') }
+  try {
+    const parsed = new URL(url)
+    if (!['postgres:', 'postgresql:'].includes(parsed.protocol) || !parsed.hostname || !parsed.pathname.slice(1))
+      throw new Error('Invalid database URL')
+    // Preserve the supplied Neon hostname, including its optional -pooler suffix.
+    sql = neon(url)
+  } catch {
+    logScenarioDatabaseFailure('configuration', 'invalid_database_url')
+    throw new ScenarioError(503, 'Scenario storage is not configured correctly.')
+  }
   return async (query, params = []) => {
     try {
       return await sql.query(query, params)
-    } catch {
+    } catch (error) {
+      const details = describeDatabaseFailure(error)
+      const keyword = query.trimStart().split(/\s+/, 1)[0].toUpperCase()
+      const operation = ['SELECT', 'INSERT', 'DELETE'].includes(keyword) ? keyword : 'OTHER'
+      logScenarioDatabaseFailure('query', details.category, details, operation)
       throw new ScenarioError(503, 'Scenario storage is unavailable. Check the database setup and try again.')
     }
   }
