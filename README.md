@@ -104,7 +104,7 @@ Open `http://localhost:3000`. The application workspace is at `/app`.
 | `VERCEL_GIT_COMMIT_SHA` | Deployment commit supplied by Vercel when system environment variables are available |
 | `GIT_COMMIT_SHA` | Optional full deployed Git SHA for other hosting environments |
 
-Keep connection strings in the server environment and out of Git. Existing Clerk integration is present in the root layout; its deployment configuration and account requirements must be confirmed for the target environment. [ACTION REQUIRED: Verify runtime configuration before the demo.]
+Keep connection strings in the server environment and out of Git. STRATOS currently has no account system. Restrict access to trusted users when deploying shared scenario storage.
 
 For a fresh scenario database, follow [docs/scenarios.md](docs/scenarios.md) for migration 001. The repository also includes a separate connection-schema migration described in [docs/connections.md](docs/connections.md). Apply only migrations appropriate to the configured database after reviewing the existing schema.
 
