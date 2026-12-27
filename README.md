@@ -7,7 +7,7 @@ Cloud infrastructure intelligence for workload planning, cost comparison, and el
 | Field | Details |
 | --- | --- |
 | Project | STRATOS |
-| Student name | [ACTION REQUIRED: Confirm student name] |
+| Student name | HARSH |
 | Roll number | 2500320100520 |
 | Problem | 2 — CloudWise |
 
